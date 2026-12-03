@@ -146,21 +146,21 @@ export async function handleLead(request, env, fetcher = fetch) {
   if (d.website) return json({ success: false, message: 'Please contact our team by phone.' }, 400);
   if (!env.APTLY_API_TOKEN)
     return json({ message: 'Please call 214.432.4115 to request your analysis.' }, 503);
-  const call = async (path, body) => {
+  const call = async (path, body, step) => {
     const r = await fetcher(BASE + path, {
       method: body ? 'POST' : 'GET',
       headers: { 'x-token': env.APTLY_API_TOKEN, 'Content-Type': 'application/json' },
       ...(body ? { body: JSON.stringify(body) } : {}),
       signal: AbortSignal.timeout(12000)
     });
-    if (!r.ok) throw Error('upstream ' + r.status);
+    if (!r.ok) throw Error(`${step}-${r.status}`);
     return r.json();
   };
   try {
     const board = encodeURIComponent(OWNER_LEADS_BOARD_ID);
     const [schema, config] = await Promise.all([
-      call('/api/schema/' + board),
-      call('/api/board/' + board + '/configuration')
+      call('/api/schema/' + board, null, 'schema'),
+      call('/api/board/' + board + '/configuration', null, 'configuration')
     ]);
     const fields = resolveFields(schema, config);
     if (!config.data && !config.fields) throw Error('configuration');
@@ -173,17 +173,31 @@ export async function handleLead(request, env, fetcher = fetch) {
         ? { typeId: fields.owner.contactTypeIds[0] }
         : { contactType: 'Owner' }),
       ...(d.phone ? { phone: [{ number: d.phone, type: 'mobile' }] } : {})
-    });
+    }, 'contact');
     const contactId = contact._id || contact.data?._id;
     if (!contactId) throw Error('contact');
     const payload = leadPayload(d, fields, contactId);
-    const card = await call('/api/board/' + board, payload);
+    const card = await call('/api/board/' + board, payload, 'card');
     if (!card.data?._id && !card._id) throw Error('card');
     return json({ success: true });
   } catch (error) {
     console.error('Owner lead integration failure:', error.message);
+    const reference = /^\w+-\d{3}$/.test(error.message)
+      ? error.message
+      : /Required lead fields/.test(error.message)
+        ? 'schema-fields'
+        : /Required lead option/.test(error.message)
+          ? 'schema-options'
+          : ['configuration', 'contact', 'card'].includes(error.message)
+            ? error.message
+            : error.name === 'AbortError'
+              ? 'timeout'
+              : 'integration';
     return json(
-      { message: 'We could not confirm your request. Please call 214.432.4115 or email info@bluecrownproperties.com for help.' },
+      {
+        message: 'We could not confirm your request. Please call 214.432.4115 or email info@bluecrownproperties.com for help.',
+        reference
+      },
       502
     );
   }
