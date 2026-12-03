@@ -144,11 +144,6 @@ export async function handleLead(request, env, fetcher = fetch) {
     return json({ message: 'Please check your form fields and try again.' }, 400);
   }
   if (d.website) return json({ success: false, message: 'Please contact our team by phone.' }, 400);
-  if (env.APTLY_LEADS_ENABLED !== 'true')
-    return json(
-      { message: 'The online form is not connected yet. Please call 214.432.4115 or email info@bluecrownproperties.com.' },
-      503
-    );
   if (!env.APTLY_API_TOKEN)
     return json({ message: 'Please call 214.432.4115 to request your analysis.' }, 503);
   const call = async (path, body) => {
