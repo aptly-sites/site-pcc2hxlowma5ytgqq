@@ -127,12 +127,6 @@ export function leadPayload(d, fields, contactId) {
   };
   if (fields.source) payload[key(fields.source)] = optionValue(fields.source, 'Website');
   if (fields.stage) payload[key(fields.stage)] = optionValue(fields.stage, 'New');
-  if (fields.services)
-    payload[key(fields.services)] = [optionValue(fields.services, 'Property Management')];
-  if (fields.contact) payload[key(fields.contact)] = contactId;
-  if (fields.fullName) payload[key(fields.fullName)] = d.name;
-  if (fields.email) payload[key(fields.email)] = d.email;
-  if (fields.phone && d.phone) payload[key(fields.phone)] = d.phone;
   return payload;
 }
 
