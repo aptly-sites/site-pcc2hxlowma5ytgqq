@@ -101,7 +101,8 @@ export function leadPayload(d, fields, contactId) {
   const optionValue = (field, label) => {
     if (!field || ['text', 'string'].includes(field.type)) return label;
     const option = field.options?.find(item => norm(item.label || item.name) === norm(label));
-    return option?.uuid || option?.id || option?.key || option?.value || option?.label;
+    // Aptly's card API accepts the configured option label, including its exact casing.
+    return option?.label || option?.name || option?.value;
   };
   const description = `Website owner inquiry\nName: ${d.name}\nEmail: ${d.email}\nPhone: ${
     d.phone || 'Not supplied'
