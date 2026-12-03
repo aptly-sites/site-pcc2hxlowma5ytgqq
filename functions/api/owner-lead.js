@@ -98,6 +98,11 @@ export function resolveFields(schema, config = {}) {
 
 export function leadPayload(d, fields, contactId) {
   const key = f => f.key || f.uuid;
+  const optionValue = (field, label) => {
+    if (!field || ['text', 'string'].includes(field.type)) return label;
+    const option = field.options?.find(item => norm(item.label || item.name) === norm(label));
+    return option?.uuid || option?.id || option?.key || option?.value || option?.label;
+  };
   const description = `Website owner inquiry\nName: ${d.name}\nEmail: ${d.email}\nPhone: ${
     d.phone || 'Not supplied'
   }\nProperty: ${d.address}\nType: ${d.propertyType}${
@@ -109,16 +114,20 @@ export function leadPayload(d, fields, contactId) {
     s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const payload = {
     name: `${d.name} — ${d.address}`,
-    [key(fields.address)]: d.address,
+    [key(fields.address)]:
+      fields.address.type === 'address'
+        ? { address: d.address, street: d.address, formattedAddress: d.address }
+        : d.address,
     [key(fields.owner)]: fields.owner.type === 'persons' ? [contactId] : contactId,
     [key(fields.description)]:
       fields.description.type === 'rich-text'
         ? '<p>' + escape(description).replace(/\n/g, '<br>') + '</p>'
         : description
   };
-  if (fields.source) payload[key(fields.source)] = 'Website';
-  if (fields.stage) payload[key(fields.stage)] = 'New';
-  if (fields.services) payload[key(fields.services)] = ['Property Management'];
+  if (fields.source) payload[key(fields.source)] = optionValue(fields.source, 'Website');
+  if (fields.stage) payload[key(fields.stage)] = optionValue(fields.stage, 'New');
+  if (fields.services)
+    payload[key(fields.services)] = [optionValue(fields.services, 'Property Management')];
   if (fields.contact) payload[key(fields.contact)] = contactId;
   if (fields.fullName) payload[key(fields.fullName)] = d.name;
   if (fields.email) payload[key(fields.email)] = d.email;
@@ -174,11 +183,13 @@ export async function handleLead(request, env, fetcher = fetch) {
         : { contactType: 'Owner' }),
       ...(d.phone ? { phone: [{ number: d.phone, type: 'mobile' }] } : {})
     }, 'contact');
-    const contactId = contact._id || contact.data?._id;
+    const contactId =
+      contact._id || contact.uuid || contact.id || contact.data?._id || contact.data?.uuid || contact.data?.id;
     if (!contactId) throw Error('contact');
     const payload = leadPayload(d, fields, contactId);
     const card = await call('/api/board/' + board, payload, 'card');
-    if (!card.data?._id && !card._id) throw Error('card');
+    if (!card.data?._id && !card.data?.uuid && !card.data?.id && !card._id && !card.uuid && !card.id)
+      throw Error('card');
     return json({ success: true });
   } catch (error) {
     console.error('Owner lead integration failure:', error.message);
