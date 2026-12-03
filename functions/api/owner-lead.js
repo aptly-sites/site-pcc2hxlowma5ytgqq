@@ -119,7 +119,8 @@ export function leadPayload(d, fields, contactId) {
       fields.address.type === 'address'
         ? { address: d.address, street: d.address, formattedAddress: d.address }
         : d.address,
-    [key(fields.owner)]: fields.owner.type === 'persons' ? [contactId] : contactId,
+    [key(fields.owner)]:
+      fields.owner.type === 'persons' ? [{ _id: contactId }] : { _id: contactId },
     [key(fields.description)]:
       fields.description.type === 'rich-text'
         ? '<p>' + escape(description).replace(/\n/g, '<br>') + '</p>'
