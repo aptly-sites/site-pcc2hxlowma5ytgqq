@@ -157,8 +157,22 @@ export async function handleLead(request, env, fetcher = fetch) {
       ...(body ? { body: JSON.stringify(body) } : {}),
       signal: AbortSignal.timeout(12000)
     });
-    if (!r.ok) throw Error(`${step}-${r.status}`);
-    return r.json();
+    const text = await r.text();
+    let responseBody = null;
+    try {
+      responseBody = text ? JSON.parse(text) : null;
+    } catch {}
+    if (!r.ok) {
+      const error = Error(`${step}-${r.status}`);
+      error.upstream =
+        responseBody?.error?.message ||
+        responseBody?.error?.code ||
+        responseBody?.message ||
+        responseBody?.error ||
+        '';
+      throw error;
+    }
+    return responseBody;
   };
   try {
     const board = encodeURIComponent(OWNER_LEADS_BOARD_ID);
@@ -202,7 +216,10 @@ export async function handleLead(request, env, fetcher = fetch) {
     return json(
       {
         message: 'We could not confirm your request. Please call 214.432.4115 or email info@bluecrownproperties.com for help.',
-        reference
+        reference,
+        ...(d.formSource.endsWith('— TEST') && error.upstream
+          ? { diagnostic: String(error.upstream).replace(/[^a-z0-9 .:_-]/gi, '').slice(0, 240) }
+          : {})
       },
       502
     );
