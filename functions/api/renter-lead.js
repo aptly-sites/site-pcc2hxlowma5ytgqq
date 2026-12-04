@@ -1,7 +1,7 @@
 // Renter inquiries use their own Aptly board and the existing server-side token.
 // Set APTLY_RENTER_LEADS_BOARD_ID in Cloudflare Pages to override this default.
 const BASE = 'https://core-api.getaptly.com';
-const DEFAULT_RENTER_LEADS_BOARD_ID = 'aQDRkkWKwfKnNXS8R';
+export const DEFAULT_RENTER_LEADS_BOARD_ID = 'aQDRkkWKwfKnNXS8R';
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status,
   headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }
@@ -28,8 +28,10 @@ export function resolveRenterFields(schema, config = {}) {
   const pick = (labels, types) => labels.map(label => fields.find(field =>
     norm(field.label || field.name) === norm(label) && (!types || types.includes(field.type))
   )).find(Boolean);
+  const contactTypes = ['person', 'persons'];
   const result = {
-    contact: pick(['Renter', 'Renters', 'Tenant', 'Tenants', 'Prospect', 'Prospective Resident', 'Contact', 'Contacts'], ['person', 'persons']),
+    contact: fields.find(field => (field.key || field.uuid) === 'contact' && contactTypes.includes(field.type)) ||
+      pick(['Primary Contact', 'Renter', 'Renters', 'Tenant', 'Tenants', 'Prospect', 'Prospective Resident', 'Contact', 'Contacts'], contactTypes),
     description: pick(['Description', 'Notes', 'Message', 'Inquiry', 'Lead Details'], ['text', 'string', 'rich-text']),
     property: pick(['Interested Property', 'Property of Interest', 'Property Address', 'Rental Property Address', 'Property', 'Address'], ['text', 'string', 'address']),
     email: pick(['Email', 'Email Address'], ['email', 'text', 'string']),
@@ -65,14 +67,26 @@ export function renterLeadPayload(data, fields, contactId) {
   ].join('\n');
   const escapeHtml = value => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
   const payload = { name: `${data.name} — ${data.propertyInterest || 'Website renter inquiry'}` };
-  if (fields.contact && contactId) payload[key(fields.contact)] = fields.contact.type === 'persons' ? [contactId] : contactId;
+  if (fields.contact && contactId) {
+    const contact = { _id: contactId };
+    payload[key(fields.contact)] = fields.contact.type === 'persons' ? [contact] : contact;
+  }
   if (fields.description) payload[key(fields.description)] = fields.description.type === 'rich-text'
     ? `<p>${escapeHtml(details).replace(/\n/g, '<br>')}</p>`
     : details;
-  if (fields.property && data.propertyInterest) payload[key(fields.property)] = data.propertyInterest;
+  if (fields.property && data.propertyInterest) {
+    if (fields.property.type !== 'address') payload[key(fields.property)] = data.propertyInterest;
+    else if (data.listingId && /^\d+\s/.test(data.propertyInterest)) {
+      payload[key(fields.property)] = {
+        address: data.propertyInterest,
+        street: data.propertyInterest,
+        formattedAddress: data.propertyInterest
+      };
+    }
+  }
   if (fields.email) payload[key(fields.email)] = data.email;
   if (fields.phone && data.phone) payload[key(fields.phone)] = data.phone;
-  if (fields.fullName) payload[key(fields.fullName)] = data.name;
+  if (fields.fullName && key(fields.fullName) !== 'name') payload[key(fields.fullName)] = data.name;
   for (const [field, preferred] of [[fields.source, 'Website'], [fields.stage, 'New']]) {
     if (!field) continue;
     if (['text', 'string'].includes(field.type)) payload[key(field)] = preferred;
@@ -100,28 +114,34 @@ export async function handleRenterLead(request, env, fetcher = fetch) {
   if (!env.APTLY_API_TOKEN) return json({ message: 'The online form is temporarily unavailable. Please call 214.432.4115.' }, 503);
 
   const boardId = env.APTLY_RENTER_LEADS_BOARD_ID || DEFAULT_RENTER_LEADS_BOARD_ID;
-  const call = async (path, body) => {
+  const signal = AbortSignal.timeout(22000);
+  const call = async (path, step, body) => {
     const response = await fetcher(BASE + path, {
       method: body ? 'POST' : 'GET',
       headers: { 'x-token': env.APTLY_API_TOKEN, 'Content-Type': 'application/json' },
       ...(body ? { body: JSON.stringify(body) } : {}),
-      signal: AbortSignal.timeout(12000)
+      redirect: 'error',
+      signal
     });
-    if (!response.ok) throw Error(`Aptly returned ${response.status}`);
+    if (!response.ok) throw Error(`${step}-${response.status}`);
     return response.json();
+  };
+  const resultId = result => {
+    const record = result?.data || result;
+    return record?._id || record?.uuid || record?.id;
   };
 
   try {
     const board = encodeURIComponent(boardId);
     const [schema, config] = await Promise.all([
-      call('/api/schema/' + board),
-      call('/api/board/' + board + '/configuration')
+      call('/api/schema/' + board, 'schema'),
+      call('/api/board/' + board + '/configuration', 'configuration')
     ]);
     const fields = resolveRenterFields(schema, config);
     const [firstname, ...rest] = data.name.split(/\s+/);
     let contactId = '';
     if (fields.contact) {
-      const contact = await call('/api/contacts', {
+      const contact = await call('/api/contacts', 'contact', {
         firstname,
         lastname: rest.join(' '),
         email: data.email,
@@ -130,11 +150,11 @@ export async function handleRenterLead(request, env, fetcher = fetch) {
           : { contactType: 'Tenant' }),
         ...(data.phone ? { phone: [{ number: data.phone, type: 'mobile' }] } : {})
       });
-      contactId = contact._id || contact.data?._id;
-      if (!contactId) throw Error('contact');
+      contactId = resultId(contact);
+      if (!contactId) throw Error('contact-missing-id');
     }
-    const card = await call('/api/board/' + board, renterLeadPayload(data, fields, contactId));
-    if (!card.data?._id && !card._id) throw Error('card');
+    const card = await call('/api/board/' + board, 'card', renterLeadPayload(data, fields, contactId));
+    if (!resultId(card)) throw Error('card-missing-id');
     return json({ success: true });
   } catch (error) {
     console.error('Renter lead integration failure:', error.message);

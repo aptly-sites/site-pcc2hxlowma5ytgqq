@@ -1,0 +1,553 @@
+/* BoardUI Button, Icon Button, Select, Dropdown, and Accordion recipes in
+   plain CSS. Semantic surfaces and accent states use the Blue Crown palette. */
+:root {
+  --board-text: var(--navy);
+  --board-text-secondary: var(--muted);
+  --board-surface: var(--white);
+  --board-surface-hover: var(--pale);
+  --board-surface-active: color-mix(in srgb, var(--pale) 75%, var(--line));
+  --board-input-surface: color-mix(in srgb, var(--board-surface-hover) 65%, var(--board-surface));
+  --board-border: var(--line);
+  --board-border-hover: color-mix(in srgb, var(--line) 68%, var(--harbor-blue));
+  --board-focus: var(--harbor-blue);
+  --board-accent: var(--gold);
+  --board-accent-lift: color-mix(in srgb, var(--board-accent) 60%, var(--white));
+  --board-accent-press: color-mix(in srgb, var(--board-accent) 92%, var(--navy));
+  --board-control-radius: 10px;
+  --board-panel-radius: 14px;
+  --board-control-shadow: 0 1px 2px var(--navy-9);
+  --board-panel-shadow: 0 1px 2px var(--navy-12), 0 12px 30px var(--navy-14);
+  --board-motion: 150ms ease-out;
+  --board-chevron: url('/assets/boardui-chevron-down.svg');
+}
+
+:is(.button, .more-filters, .show-all, .gallery-all-overlay, .lightbox-image button, .accessibility-options button, .team-card button) {
+  --button-fill: linear-gradient(180deg, var(--board-accent-lift), var(--board-accent));
+  --button-hover: linear-gradient(180deg, color-mix(in srgb, var(--board-accent-lift) 70%, var(--white)), var(--board-accent));
+  --button-active: linear-gradient(180deg, var(--board-accent), var(--board-accent-press));
+  --button-line: transparent;
+  --button-hover-line: var(--button-line);
+  --button-ink: var(--board-text);
+  border: 1px solid var(--button-line);
+  border-radius: var(--board-control-radius);
+  background: var(--button-fill);
+  color: var(--button-ink);
+  box-shadow: var(--board-control-shadow);
+  transition: background-color var(--board-motion), border-color var(--board-motion), box-shadow var(--board-motion);
+}
+
+.button {
+  gap: 10px;
+  min-height: 46px;
+  padding: 10px 18px;
+  font: 600 14px/1.4 var(--font-body);
+}
+
+.button.light,
+.home-analysis-form .button {
+  border-color: var(--button-line);
+  background: var(--button-fill);
+  color: var(--button-ink);
+}
+
+:is(.button.outline, .more-filters, .gallery-all-overlay, .lightbox-image button, .accessibility-options button, .team-card button) {
+  --button-fill: var(--board-surface);
+  --button-hover: var(--board-surface-hover);
+  --button-active: var(--board-surface-active);
+  --button-line: var(--board-border);
+  --button-hover-line: var(--board-border-hover);
+  --button-ink: var(--board-text);
+}
+
+.button.outline,
+.button.outline.neutral,
+.global-header .login-trigger {
+  border: 1px solid var(--button-line);
+  background: var(--button-fill);
+  color: var(--button-ink);
+  border-radius: var(--board-control-radius);
+}
+
+.button.ghost,
+.show-all {
+  --button-fill: var(--board-surface-hover);
+  --button-hover: var(--board-surface);
+  --button-active: var(--board-surface-active);
+  --button-line: var(--board-border);
+  --button-hover-line: var(--board-border-hover);
+  border-color: var(--button-line);
+  background: var(--button-fill);
+  color: var(--button-ink);
+}
+
+.button:is(.outline, .light, .ghost):hover:not(:disabled, [aria-disabled="true"]),
+.nav-panel .button:hover:not(:disabled, [aria-disabled="true"]),
+.button:not(.outline):not(.ghost):not(:disabled):not([aria-disabled="true"]):hover,
+.featured-crown .section-head .button:hover,
+:is(.more-filters, .show-all, .gallery-all-overlay, .lightbox-image button, .accessibility-options button, .team-card button):hover:not(:disabled, [aria-disabled="true"]) {
+  border-color: var(--button-hover-line);
+  background: var(--button-hover);
+  color: var(--button-ink);
+  filter: none;
+}
+
+:is(.button, .more-filters, .show-all, .gallery-all-overlay, .lightbox-image button, .accessibility-options button, .team-card button):active:not(:disabled, [aria-disabled="true"]) {
+  background: var(--button-active);
+  box-shadow: none;
+}
+
+:is(.button, .more-filters, .show-all, .gallery-all-overlay, .lightbox-image button, .accessibility-options button):is(:disabled, [aria-disabled="true"]) {
+  opacity: .65;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+:is(.button, button, select, summary, .nav a, .nav-panel a):focus-visible {
+  outline: 2px solid var(--board-focus);
+  outline-offset: 2px;
+}
+
+/* Icon and dismiss buttons keep the geometry of their existing containers. */
+.global-header .menu-toggle,
+:is(.photo-prev, .photo-next, .card-tools button, .dialog-close, .renter-lead-close, .accessibility-heading button) {
+  border: 1px solid var(--board-border);
+  border-radius: var(--board-control-radius);
+  background: var(--board-surface);
+  color: var(--board-text);
+  box-shadow: var(--board-control-shadow);
+  transition: background-color var(--board-motion), border-color var(--board-motion);
+}
+
+:is(.dialog-close, .renter-lead-close, .accessibility-heading button) {
+  border-radius: 50%;
+  background: var(--board-surface-hover);
+}
+
+.global-header .menu-toggle:hover,
+:is(.photo-prev, .photo-next, .card-tools button, .dialog-close, .renter-lead-close, .accessibility-heading button):hover {
+  border-color: var(--board-border-hover);
+  background: var(--board-surface-active);
+}
+
+.gallery-photo {
+  border-radius: var(--board-control-radius);
+}
+
+.accessibility-toggle {
+  transition: background-color var(--board-motion), box-shadow var(--board-motion);
+}
+
+.accessibility-toggle:hover {
+  background: var(--harbor-blue);
+  box-shadow: var(--board-panel-shadow);
+}
+
+.accessibility-options button {
+  text-align: start;
+}
+
+:is(.card-tools button, .accessibility-options button)[aria-pressed="true"],
+.accessibility-options button[aria-pressed="true"]:hover:not([aria-disabled="true"]) {
+  border-color: var(--board-text);
+  background: var(--board-text);
+  color: var(--white);
+}
+
+.textlink {
+  text-underline-offset: .2em;
+  transition: color var(--board-motion);
+}
+
+.textlink:hover {
+  color: var(--board-focus);
+}
+
+/* Dropdown surfaces and rows retain normal navigation-link semantics. */
+.global-header .nav > a,
+.global-header .nav-trigger:not(.login-trigger) {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-block: 9px;
+  border-radius: var(--board-control-radius);
+  transition: background-color var(--board-motion), color var(--board-motion);
+}
+
+.global-header .nav > a:is(:hover, [aria-current="page"]),
+.global-header .nav-trigger:not(.login-trigger):is(:hover, [aria-expanded="true"]),
+.global-header .login-trigger[aria-expanded="true"] {
+  background: var(--board-surface-active);
+  color: var(--board-text);
+}
+
+.global-header .nav-caret {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  border: 0;
+  background: currentColor;
+  color: var(--board-text-secondary);
+  mask: var(--board-chevron) center / contain no-repeat;
+  transform: none;
+  transition: transform var(--board-motion);
+}
+
+.global-header .nav-trigger[aria-expanded="true"] .nav-caret {
+  margin: 0;
+  transform: rotate(180deg);
+}
+
+.global-header .nav-panel,
+.accessibility-panel {
+  border: 1px solid var(--board-border);
+  border-radius: var(--board-panel-radius);
+  background: var(--board-surface);
+  box-shadow: var(--board-panel-shadow);
+}
+
+.global-header :is(.tenant-panel, .login-panel) {
+  padding: 4px;
+}
+
+.global-header :is(.tenant-panel, .login-panel) > a,
+.global-header :is(.nav-service-links, .nav-city-links) > a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--board-control-radius);
+  color: var(--board-text);
+  font: 600 14px/1.4 var(--font-body);
+  transition: background-color var(--board-motion), border-color var(--board-motion);
+}
+
+.global-header :is(.tenant-panel, .login-panel, .nav-service-links, .nav-city-links) > a:is(:hover, :focus-visible) {
+  background: var(--board-surface-hover);
+  color: var(--board-text);
+}
+
+.global-header :is(.nav-city-links, .nav-service-links) {
+  row-gap: 3px;
+}
+
+@media (min-width: 1101px) {
+  .global-header .nav {
+    gap: clamp(3px, .5vw, 8px);
+  }
+
+  .global-header .nav > a,
+  .global-header .nav-trigger:not(.login-trigger) {
+    padding-inline: clamp(6px, .65vw, 10px);
+  }
+
+  .global-header :is(.compact-panel, .tenant-panel, .locations-menu) {
+    top: calc(100% + 5px);
+  }
+
+  .global-header .nav-panel:not([hidden]) {
+    animation: board-popover-in var(--board-motion) both;
+    transform-origin: top center;
+  }
+
+  .global-header .login-panel {
+    transform-origin: top right;
+  }
+}
+
+@media (max-width: 1100px) {
+  .global-header .nav.open {
+    gap: 4px;
+    max-height: calc(100dvh - 172px - env(safe-area-inset-bottom));
+    padding: 10px;
+    border-radius: var(--board-panel-radius);
+    box-shadow: var(--board-panel-shadow);
+    animation: board-popover-in var(--board-motion) both;
+    transform-origin: top center;
+  }
+
+  .global-header .nav > a,
+  .global-header .nav-trigger:not(.login-trigger) {
+    padding-inline: 12px;
+  }
+
+  .global-header .nav-panel {
+    padding: 8px;
+    box-shadow: none;
+  }
+
+  .global-header .mobile-nav-contact {
+    padding-inline: 10px;
+  }
+}
+
+/* BoardUI's input shell and select trigger share the same field height. */
+:is(form, .blog-library-heading, .rental-dialog) {
+  --board-field-height: 46px;
+}
+
+.home-analysis-form {
+  --board-field-height: 54px;
+}
+
+.rental-filters {
+  --board-field-height: 44px;
+}
+
+:is(form, .blog-library-heading, .rental-dialog)
+  :is(input:is(:not([type]), [type="text"], [type="email"], [type="tel"], [type="number"], [type="search"]):not([name="website"]), textarea),
+:is(.home-analysis-form, .rental-filters, .renter-lead-grid, .calculator-layout)
+  :is(input:is(:not([type]), [type="text"], [type="email"], [type="tel"], [type="number"], [type="search"]):not([name="website"]), textarea) {
+  min-width: 0;
+  min-height: var(--board-control-height, var(--board-field-height, 46px));
+  padding: 9px 12px;
+  border: 1px solid var(--board-border);
+  border-radius: var(--board-control-radius);
+  background: var(--board-input-surface);
+  color: var(--board-text);
+  font: 400 14px/1.4 var(--font-body);
+  transition: border-color var(--board-motion), background-color var(--board-motion);
+}
+
+:is(form, .renter-lead-grid) textarea {
+  --board-control-height: 108px;
+  resize: vertical;
+}
+
+:is(form, .blog-library-heading, .rental-dialog) :is(input, textarea)::placeholder {
+  color: var(--board-text-secondary);
+  opacity: 1;
+}
+
+:is(form, .blog-library-heading, .rental-dialog) :is(input, textarea):hover:not(:disabled) {
+  border-color: var(--board-border-hover);
+}
+
+:is(form, .blog-library-heading, .rental-dialog) :is(input, textarea):focus-visible {
+  border-color: var(--board-focus);
+  outline: 2px solid var(--board-focus);
+  outline-offset: 1px;
+}
+
+:is(form, .blog-library-heading, .rental-dialog) :is(input, textarea, select):disabled {
+  opacity: .65;
+  cursor: not-allowed;
+}
+
+:is(form, .rental-dialog) input:is([type="checkbox"], [type="radio"]) {
+  accent-color: var(--board-focus);
+}
+
+/* Native selects retain their option values, labels and form behavior. */
+select:not([multiple], [size]),
+:is(.home-analysis-form, .rental-filters, .renter-lead-grid) select:not([multiple], [size]) {
+  min-width: 0;
+  min-height: var(--board-field-height, 46px);
+  padding: 9px 10px;
+  border: 1px solid var(--board-border);
+  border-radius: var(--board-control-radius);
+  background: var(--board-surface);
+  color: var(--board-text);
+  box-shadow: var(--board-control-shadow);
+  font: 500 14px/1.4 var(--font-body);
+  cursor: pointer;
+  transition: border-color var(--board-motion), background-color var(--board-motion);
+}
+
+select:not([multiple], [size]):hover:not(:disabled) {
+  border-color: var(--board-border-hover);
+}
+
+select:disabled {
+  opacity: .65;
+  cursor: not-allowed;
+}
+
+@supports (appearance: base-select) and selector(select::picker(select)) {
+  select:not([multiple], [size]),
+  select:not([multiple], [size])::picker(select) {
+    appearance: base-select;
+  }
+
+  select:not([multiple], [size]) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  select:not([multiple], [size])::picker(select) {
+    max-width: calc(100vw - 24px);
+    margin-block: 4px;
+    padding: 4px;
+    border: 1px solid var(--board-border);
+    border-radius: var(--board-panel-radius);
+    background: var(--board-surface);
+    color: var(--board-text);
+    box-shadow: var(--board-panel-shadow);
+  }
+
+  select:open::picker(select) {
+    animation: board-popover-in var(--board-motion) both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    select:open::picker(select) {
+      animation: none;
+    }
+
+    select::picker-icon {
+      transition: none;
+    }
+  }
+
+  select::picker-icon {
+    content: '';
+    flex: 0 0 16px;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    background-color: var(--board-text-secondary);
+    mask: var(--board-chevron) center / contain no-repeat;
+    transition: rotate var(--board-motion);
+  }
+
+  select:open::picker-icon {
+    rotate: 180deg;
+  }
+
+  select:not([multiple], [size]) option {
+    min-height: 36px;
+    padding: 6px 8px;
+    border-radius: var(--board-control-radius);
+    white-space: normal;
+  }
+
+  select:not([multiple], [size]) option:is(:checked, :hover, :focus-visible) {
+    background: var(--board-surface-active);
+  }
+
+  select:not([multiple], [size]) option:disabled {
+    opacity: .55;
+  }
+}
+
+/* Disclosure and segmented patterns share the control shapes and states. */
+main details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: var(--board-control-radius);
+  list-style: none;
+  cursor: pointer;
+}
+
+main details > summary::-webkit-details-marker {
+  display: none;
+}
+
+main details > summary::after,
+.faq details[open] > summary::after {
+  content: '';
+  position: static;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-inline-end: 2px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  color: var(--board-text-secondary);
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform var(--board-motion);
+}
+
+main details[open] > summary::after,
+.faq details[open] > summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+
+main details > summary:hover {
+  background: var(--board-surface-hover);
+}
+
+:is(.audience-tabs, .resident-tabs) {
+  gap: 4px;
+  border-radius: var(--board-panel-radius);
+  background: var(--board-surface-active);
+}
+
+:is(.audience-tabs, .resident-tabs) button {
+  border-radius: var(--board-control-radius);
+}
+
+.audience-tabs button[aria-selected="true"],
+.resident-tabs button[aria-selected="true"],
+.view-switch button[aria-pressed="true"],
+.time-unit-picker button[aria-pressed="true"] {
+  background: var(--board-surface);
+  color: var(--board-text);
+  box-shadow: var(--board-control-shadow);
+}
+
+:is(.audience-tabs, .resident-tabs) button:hover:not([aria-selected="true"]),
+:is(.view-switch, .time-unit-picker) button:hover:not([aria-pressed="true"]) {
+  background: var(--board-surface-hover);
+}
+
+:is(.view-switch, .time-unit-picker) button {
+  min-height: 44px;
+  border-radius: var(--board-control-radius);
+  border-color: transparent;
+  background: var(--board-surface-active);
+  color: var(--board-text);
+}
+
+:is(.view-switch, .time-unit-picker) button[aria-pressed="true"] {
+  border-color: var(--board-border);
+}
+
+@keyframes board-popover-in {
+  from {
+    opacity: 0;
+    scale: .97;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.button, button, select, .nav a, .nav-caret, .nav-panel, .nav.open, main summary::after) {
+    transition: none;
+  }
+
+  .global-header :is(.nav-panel:not([hidden]), .nav.open) {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .global-header .nav-caret {
+    forced-color-adjust: none;
+    background-color: ButtonText;
+  }
+
+  select::picker-icon {
+    forced-color-adjust: none;
+    background-color: ButtonText;
+  }
+
+  :is(.button, button, select, .nav-panel, .nav.open) {
+    border-color: ButtonText;
+  }
+
+  :is(.button, button, select, summary, .nav a, .nav-panel a):focus-visible {
+    outline-color: Highlight;
+  }
+
+  :is(button[aria-pressed="true"], button[aria-selected="true"]) {
+    outline: 1px solid Highlight;
+    outline-offset: -2px;
+  }
+}

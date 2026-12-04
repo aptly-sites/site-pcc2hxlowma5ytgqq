@@ -122,3 +122,5 @@
 /* Keep long feed descriptions and calculator fields inside narrow phones. */
 .rental-detail .description{overflow-wrap:anywhere}
 @media(max-width:850px){.calculator-layout{grid-template-columns:minmax(0,1fr)}.calculator-layout>*{min-width:0}}
+
+.wrap.split:has(>.home-analysis-shell){grid-template-columns:minmax(0,1fr)}

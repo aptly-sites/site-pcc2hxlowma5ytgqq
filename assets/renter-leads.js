@@ -16,14 +16,14 @@
   const listingId = detail?.dataset.listingId || '';
   const trigger = document.createElement('button');
   trigger.type = 'button';
-  trigger.className = 'button outline renter-lead-trigger';
-  trigger.textContent = detail ? 'Ask a question about this home' : 'Tell us what you’re looking for';
+  trigger.className = detail ? 'listing-question renter-lead-trigger' : 'button outline renter-lead-trigger';
+  trigger.textContent = detail ? 'Got a question?' : 'Tell us what you’re looking for';
   trigger.setAttribute('aria-haspopup', 'dialog');
 
   if (detail) {
     const actions = detail.querySelector('[data-listing-actions]');
     if (!actions) return;
-    actions.append(trigger);
+    if (!detail.querySelector('.listing-contact [data-renter-lead-link]')) actions.append(trigger);
   } else {
     const actions = document.querySelector('.rental-search-actions');
     if (!actions) return;

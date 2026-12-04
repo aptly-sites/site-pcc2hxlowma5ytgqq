@@ -4,6 +4,10 @@ import { createServer } from 'node:http';
 import { extname, resolve, sep } from 'node:path';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
+import { parseEnv } from 'node:util';
+import { onRequestGet as listingActivity } from '../functions/api/listing-activity.js';
+import { handleLead } from '../functions/api/owner-lead.js';
+import { handleRenterLead } from '../functions/api/renter-lead.js';
 import { onRequest as propertyDetails } from '../functions/properties/_middleware.js';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -34,7 +38,9 @@ const types = {
 
 function localPath(pathname) {
   try {
-    const path = resolve(root, '.' + decodeURIComponent(pathname));
+    const decoded = decodeURIComponent(pathname);
+    if (decoded.split('/').includes('.env')) return null;
+    const path = resolve(root, '.' + decoded);
     return path === root || path.startsWith(root + sep) ? path : null;
   } catch {
     return null;
@@ -99,6 +105,26 @@ async function sendStatic(request, output, pathname) {
 const server = createServer(async (request, output) => {
   try {
     const url = new URL(request.url, `http://${host}:${port}`);
+    if (url.pathname === '/api/owner-lead' || url.pathname === '/api/renter-lead' || (request.method === 'GET' && url.pathname === '/api/listing-activity')) {
+      let localEnv = {};
+      try {
+        localEnv = parseEnv(await readFile(resolve(root, '.env'), 'utf8'));
+      } catch (error) {
+        if (error.code !== 'ENOENT') throw error;
+      }
+      const env = {
+        APTLY_API_TOKEN: process.env.APTLY_API_TOKEN || localEnv.APTLY_API_TOKEN || localEnv.APTLY_KNOWLEDGE_API_KEY,
+        APTLY_RENTER_LEADS_BOARD_ID: process.env.APTLY_RENTER_LEADS_BOARD_ID || localEnv.APTLY_RENTER_LEADS_BOARD_ID
+      };
+      if (url.pathname === '/api/listing-activity') return sendResponse(await listingActivity({request:new Request(url),env}),request,output);
+      const handler = url.pathname === '/api/owner-lead' ? handleLead : handleRenterLead;
+      const response = await handler(new Request(url, {
+        method: request.method,
+        headers: request.headers,
+        ...(request.method === 'POST' ? { body: request, duplex: 'half' } : {})
+      }), env);
+      return sendResponse(response, request, output);
+    }
     if (request.method === 'GET' && url.pathname === '/api/nearby-schools') {
       try {
         const upstream = await fetch(production + url.pathname + url.search, {

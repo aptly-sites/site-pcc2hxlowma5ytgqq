@@ -10,7 +10,7 @@ const PROPERTY_PATH = /^\/properties\/[^/]+\/[^/]+\/?$/;
 const RACE_MS = 350;
 
 const NOT_FOUND_MAIN =
-  '<main id="main"><section class="section"><div class="wrap"><h1>Let’s check this home.</h1><p>Live listing details are temporarily unavailable.</p><a class="button" href="https://portal.getaptly.com/search/PCc2hXLoWma5yTgQQ/" target="_blank" rel="noopener noreferrer">Open rental portal<span class="new-tab-cue" aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a></div></section></main>';
+  '<main id="main"><section class="section"><div class="wrap"><h1>Let’s check this home.</h1><p>Live listing details are temporarily unavailable.</p><a class="button" href="https://portal.getaptly.com/search/PCc2hXLoWma5yTgQQ/" target="_blank" rel="noopener noreferrer">Open rental portal<span class="sr-only"> (opens in a new tab)</span></a></div></section></main>';
 const GONE_MAIN =
   '<main id="main"><section class="section"><div class="wrap"><h1>This home is no longer available.</h1><a class="button" href="/properties/">Browse current homes</a></div></section></main></body></html>';
 const LOADING_OVERLAY =
@@ -42,7 +42,13 @@ export async function onRequest({ request, next, env }) {
   const work = (async () => {
     try {
       const listing = await findPublishedRental(id);
-      return listing ? renderListing(template, listing) : null;
+      if (!listing) return null;
+      try {
+        const response = await fetch('https://app.getaptly.com/api/portal/listing/' + encodeURIComponent(id), {signal: AbortSignal.timeout(6000)});
+        const full = response.ok && await response.json();
+        if (full._id === id) return renderListing(template, {...listing, ...full, pricingLoaded: true});
+      } catch { /* The list feed still provides the rent and deposit. */ }
+      return renderListing(template, listing);
     } catch {
       return template.replace(/<main[\s\S]*?<\/main>/, NOT_FOUND_MAIN);
     }
